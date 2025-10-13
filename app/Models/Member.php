@@ -93,8 +93,11 @@ class Member extends Model
 
         )
             ->where('status', 1)
-            ->orderByDesc('due_status')
-            ->orderBy('name');
+            ->orderByDesc('due_status');
+
+        if ($dueStatus != 1) {
+            $query->orderBy('name');
+        }
 
         if (!empty($name)) {
             $query->where('name', 'like', '%' . $name . '%')
@@ -102,7 +105,8 @@ class Member extends Model
         }
 
         if (!is_null($dueStatus)) {
-            $query->havingRaw("IF(membership_end < '$today' OR due_balance > 0, 1, 0) = ?", [$dueStatus]);
+            $query->havingRaw("IF(membership_end < '$today' OR due_balance > 0, 1, 0) = ?", [$dueStatus])
+                ->orderByDesc('membership_end');
         }
 
 
