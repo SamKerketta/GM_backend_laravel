@@ -19,7 +19,7 @@
                             <p style="font-size: 16px; color: #555;">
                                 Thanks for your payment of <strong style="color: #e67e22;">₹ {{ $amountPaid }} </strong> <strong> for {{ $month }} on {{ $paymentDate }} 🎉</strong>.
                                 <br><br>
-                                We’re glad to have you as part of the<strong> Gravity Fitness family.</strong>.
+                                We’re glad to have you as part of the<strong>{{ config('constants.GYM_NAME') }} family.</strong>.
                                 <br><br>
                                 Stay strong and keep lifting! 💪
                                 <br>
