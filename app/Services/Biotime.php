@@ -5,6 +5,8 @@ namespace App\Services;
 use App\Models\Biotime\EmployeeEmployment;
 use App\Models\Biotime\PersonnelEmployee;
 use Carbon\Carbon;
+use Exception;
+use Illuminate\Support\Facades\Log;
 
 class Biotime
 {
@@ -56,6 +58,24 @@ class Biotime
                 'active_time'     => now(),
                 'inactive_time'   => null,
                 'employee_id'     => $employee->id,
+            ]);
+        }
+
+        if ($isAdmission == false) {
+            $employee = $mPersonalEmployee->where('emp_code', $member->member_id)->first();
+            if (!$employee) {
+                Log::warning("Biotime: employee not found for member id $member->member_id");
+                throw new Exception("Biotime: employee not found for member id $member->member_id");
+            }
+
+            $employment = EmployeeEmployment::where('employee_id', $employee->id)->first();
+            if (!$employment) {
+                Log::warning("Biotime: employment not found for member id $member->member_id");
+                throw new Exception("Biotime: employment not found for member id $member->member_id");
+            }
+
+            $employment->update([
+                'end_date' => Carbon::createFromFormat('d-m-Y', $member->membership_end)->format('Y-m-d'),
             ]);
         }
     }
