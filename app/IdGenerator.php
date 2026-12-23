@@ -63,7 +63,7 @@ class IdGenerator
 
         $counterStr = str_pad($counter, 4, '0', STR_PAD_LEFT);
 
-        $invoiceNo = 'TFC' . $year . $month . $counterStr;
+        $invoiceNo = $year . $month . $counterStr;
         return $invoiceNo;
     }
 }

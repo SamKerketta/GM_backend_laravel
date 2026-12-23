@@ -4,10 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreMemberRequest;
 use App\Http\Requests\UpdateMemberRequest;
-use App\IdGenerator;
 use App\Models\AttendanceLog;
 use App\Models\Member;
 use App\Models\Transaction;
+use App\Services\Biotime;
 use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -25,11 +25,8 @@ class MemberController extends Controller
     {
         try {
             $paymentController  = new PaymentController;
-            $idGenerator        = new IdGenerator;
             $mMember            = new Member();
-            $memberId      = $idGenerator->generateMemberId();
             $mreqs         = $this->makeMemberRequest($request);
-            $mreqs         = array_merge($mreqs, ['member_id' => $memberId]);
 
             // 🟡 Handle photo upload
             if ($request->hasFile('photo')) {
@@ -38,6 +35,7 @@ class MemberController extends Controller
             }
 
             $memberDetails = $mMember->addMember($mreqs);
+            $memberId      = $memberDetails->member_id;
             $msg           = "Member has been added succesfully and member id is  $memberId";
 
             if ($request->isPayment == true) {
@@ -95,8 +93,14 @@ class MemberController extends Controller
             $request->validate([
                 'id' => 'required'
             ]);
-            $mMember    = new Member();
-            $mMember->where('id', $request->id)->update(['status' => '0']);
+            $member = Member::find($request->id);
+            if (!$member)
+                throw new Exception("Invalid member");
+
+            // Delete from Biotime first, so the member stays active here if it fails
+            (new Biotime())->deleteMember($member);
+            $member->update(['status' => '0']);
+
             return responseMsg(true, "Member Deleted Succesfully", "");
         } catch (Exception $e) {
             return responseMsg(false, $e->getMessage(), "");

@@ -7,6 +7,7 @@ return [
     "WHATSAPP_NUMBER_ID"    => env("WHATSAPP_NUMBER_ID", "xxx"),
     "WHATSAPP_URL"          => env("WHATSAPP_URL", "xxx"),
     "GYM_NAME"              => env("GYM_NAME", "GYM PRO"),
+    "BIOMETRIC_ENABLED"     => env("BIOMETRIC_ENABLED", false),
 
 
 

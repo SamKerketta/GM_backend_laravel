@@ -9,6 +9,7 @@ use App\Models\Member;
 use App\Models\PlanMaster;
 use App\Models\Transaction;
 use App\Models\WhatsappLog;
+use App\Services\Biotime;
 use App\Services\CalculatePayment;
 use Carbon\Carbon;
 use Exception;
@@ -39,6 +40,7 @@ class PaymentController extends Controller
             $calculatePayment  = new CalculatePayment;
             $todayDate         = Carbon::now()->format('d-m-Y');
             $member            = Member::find($request->memberId);
+            $biotimeService      = new Biotime();
 
             if (!$member)
                 throw new Exception("Invalid member");
@@ -67,6 +69,9 @@ class PaymentController extends Controller
             $fromMonth = $paymentDetail['monthFrom'] ? Carbon::parse($paymentDetail['monthFrom'])->format('d M Y') : Carbon::now()->format('d M Y');
             $toMonth = $paymentDetail['monthTill'] ? Carbon::parse($paymentDetail['monthTill'])->format('d M Y') : Carbon::now()->format('d M Y');
 
+            $member->refresh(); // membership_end is changed by the payment above
+            $biotimeService->adjustMembers($member, to_bool($request->isAdmission));
+
             if (isset($member->email) && !empty(trim($member->email))) {
                 Mail::to($member->email)->queue(new PaymentConfirmationMail([
                     'name' => $member->name,
@@ -77,10 +82,8 @@ class PaymentController extends Controller
                 ]));
             }
 
-
             return responseMsg(true, "Payment successful. Your Invoice no is " . $invoiceNo, $invoiceNo);
         } catch (Exception $e) {
-            DB::rollBack();
             return responseMsg(false, $e->getMessage(), "");
         }
     }
@@ -478,6 +481,10 @@ class PaymentController extends Controller
                 $member->save();
             }
             DB::commit();
+
+            // Sync the reverted membership_end with Biotime
+            (new Biotime())->adjustMembers($member, false);
+
             return response()->json([
                 'status' => true,
                 'message' => "Transaction Successfully Deleted",

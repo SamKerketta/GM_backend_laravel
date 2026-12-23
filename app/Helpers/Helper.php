@@ -2,6 +2,8 @@
 
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Str;
+
 
 /**
  * | basic Response Message 
@@ -219,5 +221,19 @@ if (!function_exists("to_bool")) {
     function to_bool($value): bool
     {
         return filter_var($value, FILTER_VALIDATE_BOOLEAN);
+    }
+}
+
+if (!function_exists('splitFullName')) {
+
+    function splitFullName($fullName)
+    {
+        $firstName = Str::before($fullName, ' ');
+        $lastName = Str::after($fullName, ' ');
+
+        return [
+            'first_name' => $firstName,
+            'last_name'  => $lastName
+        ];
     }
 }
