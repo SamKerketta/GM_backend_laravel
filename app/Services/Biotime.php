@@ -34,7 +34,7 @@ class Biotime
 
         $employee = PersonnelEmployee::where('emp_code', $member->member_id)->first();
         if (!$employee) {
-            Log::warning("Biotime: employee not found for member id $member->member_id");
+            Log::channel('biotime')->warning("Biotime: employee not found for member id $member->member_id");
             return;
         }
 
@@ -48,7 +48,7 @@ class Biotime
         } catch (QueryException $e) {
             // 23503 = foreign key violation
             if ($e->getCode() === '23503') {
-                Log::error("Biotime: delete blocked for member id $member->member_id. " . $e->getMessage());
+                Log::channel('biotime')->error("Biotime: delete blocked for member id $member->member_id. " . $e->getMessage());
                 throw new Exception("Member cannot be deleted because Biotime still has linked records (attendance, fingerprint etc.) for member id $member->member_id");
             }
             throw $e;
@@ -98,13 +98,13 @@ class Biotime
         if ($isAdmission == false) {
             $employee = $mPersonalEmployee->where('emp_code', $member->member_id)->first();
             if (!$employee) {
-                Log::warning("Biotime: employee not found for member id $member->member_id");
+                Log::channel('biotime')->warning("Biotime: employee not found for member id $member->member_id");
                 throw new Exception("Biotime: employee not found for member id $member->member_id");
             }
 
             $employment = EmployeeEmployment::where('employee_id', $employee->id)->first();
             if (!$employment) {
-                Log::warning("Biotime: employment not found for member id $member->member_id");
+                Log::channel('biotime')->warning("Biotime: employment not found for member id $member->member_id");
                 throw new Exception("Biotime: employment not found for member id $member->member_id");
             }
 

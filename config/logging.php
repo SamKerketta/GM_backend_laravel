@@ -70,6 +70,12 @@ return [
             'days' => 14,
         ],
 
+        'biotime' => [
+            'driver' => 'single',
+            'path' => storage_path('logs/biotime.log'),
+            'level' => 'debug',
+        ],
+
         'slack' => [
             'driver' => 'slack',
             'url' => env('LOG_SLACK_WEBHOOK_URL'),
