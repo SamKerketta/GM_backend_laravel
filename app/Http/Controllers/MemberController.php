@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreMemberRequest;
 use App\Http\Requests\UpdateMemberRequest;
-use App\IdGenerator;
 use App\Models\AttendanceLog;
 use App\Models\Member;
 use App\Models\Transaction;
@@ -25,11 +24,8 @@ class MemberController extends Controller
     {
         try {
             $paymentController  = new PaymentController;
-            $idGenerator        = new IdGenerator;
             $mMember            = new Member();
-            $memberId      = $idGenerator->generateMemberId();
             $mreqs         = $this->makeMemberRequest($request);
-            $mreqs         = array_merge($mreqs, ['member_id' => $memberId]);
 
             // 🟡 Handle photo upload
             if ($request->hasFile('photo')) {
@@ -38,6 +34,7 @@ class MemberController extends Controller
             }
 
             $memberDetails = $mMember->addMember($mreqs);
+            $memberId      = $memberDetails->member_id;
             $msg           = "Member has been added succesfully and member id is  $memberId";
 
             if ($request->isPayment == true) {

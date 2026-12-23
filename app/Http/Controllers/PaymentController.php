@@ -69,6 +69,7 @@ class PaymentController extends Controller
             $fromMonth = $paymentDetail['monthFrom'] ? Carbon::parse($paymentDetail['monthFrom'])->format('d M Y') : Carbon::now()->format('d M Y');
             $toMonth = $paymentDetail['monthTill'] ? Carbon::parse($paymentDetail['monthTill'])->format('d M Y') : Carbon::now()->format('d M Y');
 
+            $member->refresh(); // membership_end is changed by the payment above
             $biotimeService->adjustMembers($member, to_bool($request->isAdmission));
 
             if (isset($member->email) && !empty(trim($member->email))) {

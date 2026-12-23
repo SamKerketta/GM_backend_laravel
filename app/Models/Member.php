@@ -53,12 +53,18 @@ class Member extends Model
 
     /**
      * | Add Member Details
+     * | member_id is the zero padded primary key (e.g. id 1 => 00001)
      */
     public function addMember($req)
     {
-        $mMember = new Member();
-        $createdMember = $mMember->create($req);
-        return $createdMember;
+        return DB::transaction(function () use ($req) {
+            // member_id is NOT NULL, so keep it blank until the id is known
+            $member = Member::create(array_merge($req, ['member_id' => '']));
+            $member->update([
+                'member_id' => str_pad($member->id, 5, '0', STR_PAD_LEFT)
+            ]);
+            return $member;
+        });
     }
 
     /**
