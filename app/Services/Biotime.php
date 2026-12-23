@@ -5,6 +5,8 @@ namespace App\Services;
 use App\Models\Biotime\EmployeeEmployment;
 use App\Models\Biotime\PersonnelEmployee;
 use Carbon\Carbon;
+use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\DB;
 use Exception;
 use Illuminate\Support\Facades\Log;
 
@@ -19,6 +21,38 @@ class Biotime
 
         $this->biometricEnabled = config('constants.BIOMETRIC_ENABLED', false);
         $this->currentTime = Carbon::now();
+    }
+
+    /**
+     * | Permanently delete the member's employee and employment records from Biotime
+     */
+    public function deleteMember($member)
+    {
+        if (!$this->biometricEnabled) {
+            return;
+        }
+
+        $employee = PersonnelEmployee::where('emp_code', $member->member_id)->first();
+        if (!$employee) {
+            Log::warning("Biotime: employee not found for member id $member->member_id");
+            return;
+        }
+
+        try {
+            DB::connection('pgsql')->transaction(function () use ($employee) {
+                // Biotime checks foreign keys only at commit by default, check them on delete instead
+                DB::connection('pgsql')->statement('SET CONSTRAINTS ALL IMMEDIATE');
+                EmployeeEmployment::where('employee_id', $employee->id)->delete();
+                $employee->delete();
+            });
+        } catch (QueryException $e) {
+            // 23503 = foreign key violation
+            if ($e->getCode() === '23503') {
+                Log::error("Biotime: delete blocked for member id $member->member_id. " . $e->getMessage());
+                throw new Exception("Member cannot be deleted because Biotime still has linked records (attendance, fingerprint etc.) for member id $member->member_id");
+            }
+            throw $e;
+        }
     }
 
     // 

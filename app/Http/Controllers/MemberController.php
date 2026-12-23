@@ -7,6 +7,7 @@ use App\Http\Requests\UpdateMemberRequest;
 use App\Models\AttendanceLog;
 use App\Models\Member;
 use App\Models\Transaction;
+use App\Services\Biotime;
 use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -92,8 +93,13 @@ class MemberController extends Controller
             $request->validate([
                 'id' => 'required'
             ]);
-            $mMember    = new Member();
-            $mMember->where('id', $request->id)->update(['status' => '0']);
+            $member = Member::find($request->id);
+            if (!$member)
+                throw new Exception("Invalid member");
+
+            // Delete from Biotime first, so the member stays active here if it fails
+            (new Biotime())->deleteMember($member);
+            $member->update(['status' => '0']);
 
             return responseMsg(true, "Member Deleted Succesfully", "");
         } catch (Exception $e) {
