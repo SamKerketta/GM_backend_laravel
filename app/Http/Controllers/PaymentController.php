@@ -481,6 +481,10 @@ class PaymentController extends Controller
                 $member->save();
             }
             DB::commit();
+
+            // Sync the reverted membership_end with Biotime
+            (new Biotime())->adjustMembers($member, false);
+
             return response()->json([
                 'status' => true,
                 'message' => "Transaction Successfully Deleted",

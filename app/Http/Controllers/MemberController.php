@@ -94,6 +94,7 @@ class MemberController extends Controller
             ]);
             $mMember    = new Member();
             $mMember->where('id', $request->id)->update(['status' => '0']);
+
             return responseMsg(true, "Member Deleted Succesfully", "");
         } catch (Exception $e) {
             return responseMsg(false, $e->getMessage(), "");
