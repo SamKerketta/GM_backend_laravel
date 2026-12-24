@@ -72,15 +72,15 @@ class PaymentController extends Controller
             $member->refresh(); // membership_end is changed by the payment above
             $biotimeService->adjustMembers($member, to_bool($request->isAdmission));
 
-            if (isset($member->email) && !empty(trim($member->email))) {
-                Mail::to($member->email)->queue(new PaymentConfirmationMail([
-                    'name' => $member->name,
-                    'tranId' => $paymentDetail['lastTranId'],
-                    "amountPaid"  => $paymentDetail['amountPaid'],
-                    "paymentDate" => $todayDate,
-                    "month" => $fromMonth . " to " . $toMonth
-                ]));
-            }
+            // if (isset($member->email) && !empty(trim($member->email))) {
+            //     Mail::to($member->email)->queue(new PaymentConfirmationMail([
+            //         'name' => $member->name,
+            //         'tranId' => $paymentDetail['lastTranId'],
+            //         "amountPaid"  => $paymentDetail['amountPaid'],
+            //         "paymentDate" => $todayDate,
+            //         "month" => $fromMonth . " to " . $toMonth
+            //     ]));
+            // }
 
             return responseMsg(true, "Payment successful. Your Invoice no is " . $invoiceNo, $invoiceNo);
         } catch (Exception $e) {
