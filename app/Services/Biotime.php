@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Biotime\EmployeeArea;
 use App\Models\Biotime\EmployeeEmployment;
 use App\Models\Biotime\PersonnelEmployee;
 use Carbon\Carbon;
@@ -13,6 +14,7 @@ use Illuminate\Support\Facades\Log;
 class Biotime
 {
     private const EMP_TYPE = 2;
+    private const AREA_ID = 2; // Authorize
 
     private $biometricEnabled;
     private $currentTime;
@@ -42,6 +44,7 @@ class Biotime
             DB::connection('pgsql')->transaction(function () use ($employee) {
                 // Biotime checks foreign keys only at commit by default, check them on delete instead
                 DB::connection('pgsql')->statement('SET CONSTRAINTS ALL IMMEDIATE');
+                EmployeeArea::where('employee_id', $employee->id)->delete();
                 EmployeeEmployment::where('employee_id', $employee->id)->delete();
                 $employee->delete();
             });
@@ -69,11 +72,11 @@ class Biotime
                 'create_time' => $this->currentTime,
                 'change_time' => $this->currentTime,
                 'status' => 0,
-                'emp_code' => $member->member_id,
+                'emp_code' => $member->id,
                 'first_name' => $splitName['first_name'],
                 'last_name' => $splitName['last_name'],
                 'update_time' => $this->currentTime,
-                'hire_date' => $this->currentTime->format('Y-m-d'),
+                'hire_date' => Carbon::createFromFormat('d-m-Y', $member->membership_start)->format('Y-m-d'),
                 'verify_mode' => -1,
                 'emp_type' => self::EMP_TYPE,
                 'enable_payroll' => true,
@@ -93,10 +96,15 @@ class Biotime
                 'inactive_time'   => null,
                 'employee_id'     => $employee->id,
             ]);
+
+            EmployeeArea::create([
+                'employee_id' => $employee->id,
+                'area_id'     => self::AREA_ID,
+            ]);
         }
 
         if ($isAdmission == false) {
-            $employee = $mPersonalEmployee->where('emp_code', $member->member_id)->first();
+            $employee = $mPersonalEmployee->where('emp_code', $member->id)->first();
             if (!$employee) {
                 Log::channel('biotime')->warning("Biotime: employee not found for member id $member->member_id");
                 throw new Exception("Biotime: employee not found for member id $member->member_id");
