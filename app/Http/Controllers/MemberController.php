@@ -34,6 +34,7 @@ class MemberController extends Controller
                 $mreqs['photo'] = $photoPath; // saved as: members/xyz.jpg
             }
 
+            DB::beginTransaction();
             $memberDetails = $mMember->addMember($mreqs);
             $msg           = "Member has been added succesfully and member id is  $memberDetails->id";
 
@@ -52,12 +53,17 @@ class MemberController extends Controller
                     "isAdmission"      => $request->isAdmission ?? false,
                 ]);
                 $paymentDetails = $paymentController->offlinePayment($paymentReqs);
+                if (!$paymentDetails->original['status'])
+                    throw new Exception($paymentDetails->original['message']);
+
                 $invoiceNo = $paymentDetails->original['data'];
                 $msg = "Member has been added succesfully. Member id is $memberDetails->id & Invoice No is $invoiceNo";
             }
 
+            DB::commit();
             return responseMsg(true, $msg, "");
         } catch (Exception $e) {
+            DB::rollBack(0); // undo everything, including the payment's inner transaction
             return responseMsg(false, $e->getMessage(), "");
         }
     }
