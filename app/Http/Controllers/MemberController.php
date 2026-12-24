@@ -35,8 +35,7 @@ class MemberController extends Controller
             }
 
             $memberDetails = $mMember->addMember($mreqs);
-            $memberId      = $memberDetails->member_id;
-            $msg           = "Member has been added succesfully and member id is  $memberId";
+            $msg           = "Member has been added succesfully and member id is  $memberDetails->id";
 
             if ($request->isPayment == true) {
                 $paymentReqs =  new Request([
@@ -54,7 +53,7 @@ class MemberController extends Controller
                 ]);
                 $paymentDetails = $paymentController->offlinePayment($paymentReqs);
                 $invoiceNo = $paymentDetails->original['data'];
-                $msg = "Member has been added succesfully. Member id is $memberId & Invoice No is $invoiceNo";
+                $msg = "Member has been added succesfully. Member id is $memberDetails->id & Invoice No is $invoiceNo";
             }
 
             return responseMsg(true, $msg, "");

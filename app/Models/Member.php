@@ -57,14 +57,8 @@ class Member extends Model
      */
     public function addMember($req)
     {
-        return DB::transaction(function () use ($req) {
-            // member_id is NOT NULL, so keep it blank until the id is known
-            $member = Member::create(array_merge($req, ['member_id' => '']));
-            $member->update([
-                'member_id' => str_pad($member->id, 5, '0', STR_PAD_LEFT)
-            ]);
-            return $member;
-        });
+        $member = Member::create(array_merge($req, ['member_id' => '']));
+        return $member;
     }
 
     /**
