@@ -34,9 +34,9 @@ class Biotime
             return;
         }
 
-        $employee = PersonnelEmployee::where('emp_code', $member->member_id)->first();
+        $employee = PersonnelEmployee::where('emp_code', $member->id)->first();
         if (!$employee) {
-            Log::channel('biotime')->warning("Biotime: employee not found for member id $member->member_id");
+            Log::channel('biotime')->warning("Biotime: employee not found for member id $member->id");
             return;
         }
 
@@ -51,8 +51,8 @@ class Biotime
         } catch (QueryException $e) {
             // 23503 = foreign key violation
             if ($e->getCode() === '23503') {
-                Log::channel('biotime')->error("Biotime: delete blocked for member id $member->member_id. " . $e->getMessage());
-                throw new Exception("Member cannot be deleted because Biotime still has linked records (attendance, fingerprint etc.) for member id $member->member_id");
+                Log::channel('biotime')->error("Biotime: delete blocked for member id $member->id. " . $e->getMessage());
+                throw new Exception("Member cannot be deleted because Biotime still has linked records (attendance, fingerprint etc.) for member id $member->id");
             }
             throw $e;
         }
@@ -68,52 +68,55 @@ class Biotime
         $mPersonalEmployee = new PersonnelEmployee();
         $splitName = splitFullName($member->name);
         if ($isAdmission) {
-            $employee = $mPersonalEmployee->create([
-                'create_time' => $this->currentTime,
-                'change_time' => $this->currentTime,
-                'status' => 0,
-                'emp_code' => $member->id,
-                'first_name' => $splitName['first_name'],
-                'last_name' => $splitName['last_name'],
-                'update_time' => $this->currentTime,
-                'hire_date' => Carbon::createFromFormat('d-m-Y', $member->membership_start)->format('Y-m-d'),
-                'verify_mode' => -1,
-                'emp_type' => self::EMP_TYPE,
-                'enable_payroll' => true,
-                'app_status' => 1,
-                'app_role' => 1,
-                'is_active' => true,
-                'department_id' => 1,
-                'position_id' => 1,
-                'company_id' => 1,
-            ]);
+            // Save all three records or none
+            DB::connection('pgsql')->transaction(function () use ($mPersonalEmployee, $member, $splitName) {
+                $employee = $mPersonalEmployee->create([
+                    'create_time' => $this->currentTime,
+                    'change_time' => $this->currentTime,
+                    'status' => 0,
+                    'emp_code' => $member->id,
+                    'first_name' => $splitName['first_name'],
+                    'last_name' => $splitName['last_name'],
+                    'update_time' => $this->currentTime,
+                    'hire_date' => Carbon::createFromFormat('d-m-Y', $member->membership_start)->format('Y-m-d'),
+                    'verify_mode' => -1,
+                    'emp_type' => self::EMP_TYPE,
+                    'enable_payroll' => true,
+                    'app_status' => 1,
+                    'app_role' => 1,
+                    'is_active' => true,
+                    'department_id' => 1,
+                    'position_id' => 1,
+                    'company_id' => 1,
+                ]);
 
-            $data = EmployeeEmployment::create([
-                'employment_type' => self::EMP_TYPE,
-                'start_date'      => Carbon::createFromFormat('d-m-Y', $member->membership_start)->format('Y-m-d'),
-                'end_date'        => Carbon::createFromFormat('d-m-Y', $member->membership_end)->format('Y-m-d'),
-                'active_time'     => now(),
-                'inactive_time'   => null,
-                'employee_id'     => $employee->id,
-            ]);
+                $data = EmployeeEmployment::create([
+                    'employment_type' => self::EMP_TYPE,
+                    'start_date'      => Carbon::createFromFormat('d-m-Y', $member->membership_start)->format('Y-m-d'),
+                    'end_date'        => Carbon::createFromFormat('d-m-Y', $member->membership_end)->format('Y-m-d'),
+                    'active_time'     => now(),
+                    'inactive_time'   => null,
+                    'employee_id'     => $employee->id,
+                ]);
 
-            EmployeeArea::create([
-                'employee_id' => $employee->id,
-                'area_id'     => self::AREA_ID,
-            ]);
+                EmployeeArea::create([
+                    'employee_id' => $employee->id,
+                    'area_id'     => self::AREA_ID,
+                ]);
+            });
         }
 
         if ($isAdmission == false) {
             $employee = $mPersonalEmployee->where('emp_code', $member->id)->first();
             if (!$employee) {
-                Log::channel('biotime')->warning("Biotime: employee not found for member id $member->member_id");
-                throw new Exception("Biotime: employee not found for member id $member->member_id");
+                Log::channel('biotime')->warning("Biotime: employee not found for member id $member->id");
+                throw new Exception("Biotime: employee not found for member id $member->id");
             }
 
             $employment = EmployeeEmployment::where('employee_id', $employee->id)->first();
             if (!$employment) {
-                Log::channel('biotime')->warning("Biotime: employment not found for member id $member->member_id");
-                throw new Exception("Biotime: employment not found for member id $member->member_id");
+                Log::channel('biotime')->warning("Biotime: employment not found for member id $member->id");
+                throw new Exception("Biotime: employment not found for member id $member->id");
             }
 
             $employment->update([
