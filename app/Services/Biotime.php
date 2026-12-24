@@ -16,6 +16,26 @@ class Biotime
     private const EMP_TYPE = 2;
     private const AREA_ID = 2; // Authorize
 
+    // Employee's own setup records, removed with the employee (table => employee column)
+    private const DELETE_WITH_EMPLOYEE = [
+        'att_attemployee'             => 'emp_id',      // attendance settings
+        'payroll_emppayrollprofile'   => 'employee_id', // payroll profile
+        'acc_accprivilege'            => 'employee_id', // door access
+        'iclock_biodata'              => 'employee_id', // fingerprint / face templates
+        'iclock_biophoto'             => 'employee_id', // enrolled photo
+        'personnel_employeeprofile'   => 'emp_id',
+        'personnel_employeeextrainfo' => 'employee_id',
+        'personnel_employee_area'     => 'employee_id',
+        'personnel_employment'        => 'employee_id',
+    ];
+
+    // History is kept (it still has emp_code), only its link to the employee is removed
+    private const UNLINK_FROM_EMPLOYEE = [
+        'iclock_transaction'        => 'emp_id', // attendance punches
+        'ep_eptransaction'          => 'emp_id',
+        'accounts_usernotification' => 'employee_id',
+    ];
+
     private $biometricEnabled;
     private $currentTime;
     public function __construct()
@@ -26,7 +46,7 @@ class Biotime
     }
 
     /**
-     * | Permanently delete the member's employee and employment records from Biotime
+     * | Permanently delete the member's employee and its setup records from Biotime, attendance history is kept
      */
     public function deleteMember($member)
     {
@@ -44,15 +64,19 @@ class Biotime
             DB::connection('pgsql')->transaction(function () use ($employee) {
                 // Biotime checks foreign keys only at commit by default, check them on delete instead
                 DB::connection('pgsql')->statement('SET CONSTRAINTS ALL IMMEDIATE');
-                EmployeeArea::where('employee_id', $employee->id)->delete();
-                EmployeeEmployment::where('employee_id', $employee->id)->delete();
+                foreach (self::UNLINK_FROM_EMPLOYEE as $table => $column) {
+                    DB::connection('pgsql')->table($table)->where($column, $employee->id)->update([$column => null]);
+                }
+                foreach (self::DELETE_WITH_EMPLOYEE as $table => $column) {
+                    DB::connection('pgsql')->table($table)->where($column, $employee->id)->delete();
+                }
                 $employee->delete();
             });
         } catch (QueryException $e) {
             // 23503 = foreign key violation
             if ($e->getCode() === '23503') {
                 Log::channel('biotime')->error("Biotime: delete blocked for member id $member->id. " . $e->getMessage());
-                throw new Exception("Member cannot be deleted because Biotime still has linked records (attendance, fingerprint etc.) for member id $member->id");
+                throw new Exception("Member cannot be deleted because Biotime still has other linked records (leave, payroll etc.) for member id $member->id");
             }
             throw $e;
         }
