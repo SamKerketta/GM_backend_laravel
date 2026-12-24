@@ -134,13 +134,13 @@ class Biotime
             $employee = $mPersonalEmployee->where('emp_code', $member->id)->first();
             if (!$employee) {
                 Log::channel('biotime')->warning("Biotime: employee not found for member id $member->id");
-                throw new Exception("Biotime: employee not found for member id $member->id");
+                return;
             }
 
             $employment = EmployeeEmployment::where('employee_id', $employee->id)->first();
             if (!$employment) {
                 Log::channel('biotime')->warning("Biotime: employment not found for member id $member->id");
-                throw new Exception("Biotime: employment not found for member id $member->id");
+                return;
             }
 
             $employment->update([
