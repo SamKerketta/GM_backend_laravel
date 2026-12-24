@@ -103,7 +103,7 @@ class MemberController extends Controller
                 throw new Exception("Invalid member");
 
             // Delete from Biotime first, so the member stays active here if it fails
-            (new Biotime())->deleteMember($member);
+            // (new Biotime())->deleteMember($member);
             $member->update(['status' => '0']);
 
             return responseMsg(true, "Member Deleted Succesfully", "");
