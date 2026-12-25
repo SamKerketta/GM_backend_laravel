@@ -53,7 +53,7 @@ class MemberController extends Controller
                     "isPartialPayment" => $request->isPartialPayment ?? false,
                     "isAdmission"      => $request->isAdmission ?? false,
                 ]);
-                $paymentDetails = $paymentController->offlinePayment($paymentReqs);
+                $paymentDetails = $paymentController->offlinePayment($paymentReqs, false); // device is synced after the commit below
                 if (!$paymentDetails->original['status'])
                     throw new Exception($paymentDetails->original['message']);
 

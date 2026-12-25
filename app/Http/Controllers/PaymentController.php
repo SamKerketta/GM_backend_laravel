@@ -10,6 +10,7 @@ use App\Models\PlanMaster;
 use App\Models\Transaction;
 use App\Models\WhatsappLog;
 use App\Services\Biotime;
+use App\Services\BiotimeApi;
 use App\Services\CalculatePayment;
 use Carbon\Carbon;
 use Exception;
@@ -25,8 +26,9 @@ class PaymentController extends Controller
 {
     /**
      * | Offline Payment
+     * | @param syncDevice false when the caller syncs the device itself after its own commit
      */
-    public function offlinePayment(Request $request)
+    public function offlinePayment(Request $request, bool $syncDevice = true)
     {
         try {
             $request->validate([
@@ -82,7 +84,13 @@ class PaymentController extends Controller
             //     ]));
             // }
 
-            return responseMsg(true, "Payment successful. Your Invoice no is " . $invoiceNo, $invoiceNo);
+            $msg = "Payment successful. Your Invoice no is " . $invoiceNo;
+
+            // The employee is created in Biotime only on admission. Payment is already saved, so a failed sync only adds a message
+            if ($syncDevice && to_bool($request->isAdmission) && !(new BiotimeApi())->syncMember($member))
+                $msg .= ". " . BiotimeApi::SYNC_FAILED_MESSAGE;
+
+            return responseMsg(true, $msg, $invoiceNo);
         } catch (Exception $e) {
             return responseMsg(false, $e->getMessage(), "");
         }
