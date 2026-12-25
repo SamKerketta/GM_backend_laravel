@@ -7,7 +7,6 @@ use App\Http\Requests\UpdateMemberRequest;
 use App\Models\AttendanceLog;
 use App\Models\Member;
 use App\Models\Transaction;
-use App\Services\Biotime;
 use App\Services\BiotimeApi;
 use Exception;
 use Illuminate\Http\Request;
@@ -108,12 +107,15 @@ class MemberController extends Controller
             if (!$member)
                 throw new Exception("Invalid member");
 
-            // Delete from Biotime first, so the member stays active here if it fails
-            // (new Biotime())->deleteMember($member);
-
             $member->update(['status' => '0']);
+            $msg = "Member Deleted Succesfully";
 
-            return responseMsg(true, "Member Deleted Succesfully", "");
+            // Member is already deleted here, so a failed device delete only adds a message
+            $reason = (new BiotimeApi())->deleteMember($member);
+            if ($reason)
+                $msg .= ". " . BiotimeApi::DELETE_FAILED_MESSAGE . $reason;
+
+            return responseMsg(true, $msg, "");
         } catch (Exception $e) {
             return responseMsg(false, $e->getMessage(), "");
         }
