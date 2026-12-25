@@ -493,9 +493,14 @@ class PaymentController extends Controller
             // Sync the reverted membership_end with Biotime
             (new Biotime())->adjustMembers($member, false);
 
+            // Transaction is already deleted, so a failed sync only adds a message
+            $msg = "Transaction Successfully Deleted";
+            if (!(new BiotimeApi())->syncMember($member))
+                $msg .= ". " . BiotimeApi::SYNC_FAILED_MESSAGE;
+
             return response()->json([
                 'status' => true,
-                'message' => "Transaction Successfully Deleted",
+                'message' => $msg,
                 'data' => []
             ]);
         } catch (Exception $e) {
