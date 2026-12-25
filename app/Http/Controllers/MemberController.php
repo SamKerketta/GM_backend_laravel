@@ -7,7 +7,7 @@ use App\Http\Requests\UpdateMemberRequest;
 use App\Models\AttendanceLog;
 use App\Models\Member;
 use App\Models\Transaction;
-use App\Services\Biotime;
+use App\Services\BiotimeApi;
 use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -52,7 +52,7 @@ class MemberController extends Controller
                     "isPartialPayment" => $request->isPartialPayment ?? false,
                     "isAdmission"      => $request->isAdmission ?? false,
                 ]);
-                $paymentDetails = $paymentController->offlinePayment($paymentReqs);
+                $paymentDetails = $paymentController->offlinePayment($paymentReqs, false); // device is synced after the commit below
                 if (!$paymentDetails->original['status'])
                     throw new Exception($paymentDetails->original['message']);
 
@@ -61,6 +61,11 @@ class MemberController extends Controller
             }
 
             DB::commit();
+
+            // The employee is created in Biotime only on admission. Member is already saved, so a failed sync only adds a message
+            if ($request->isPayment == true && to_bool($request->isAdmission) && !(new BiotimeApi())->syncMember($memberDetails))
+                $msg .= ". " . BiotimeApi::SYNC_FAILED_MESSAGE;
+
             return responseMsg(true, $msg, "");
         } catch (Exception $e) {
             DB::rollBack(0); // undo everything, including the payment's inner transaction
@@ -102,11 +107,15 @@ class MemberController extends Controller
             if (!$member)
                 throw new Exception("Invalid member");
 
-            // Delete from Biotime first, so the member stays active here if it fails
-            // (new Biotime())->deleteMember($member);
             $member->update(['status' => '0']);
+            $msg = "Member Deleted Succesfully";
 
-            return responseMsg(true, "Member Deleted Succesfully", "");
+            // Member is already deleted here, so a failed device delete only adds a message
+            $reason = (new BiotimeApi())->deleteMember($member);
+            if ($reason)
+                $msg .= ". " . BiotimeApi::DELETE_FAILED_MESSAGE . $reason;
+
+            return responseMsg(true, $msg, "");
         } catch (Exception $e) {
             return responseMsg(false, $e->getMessage(), "");
         }
