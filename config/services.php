@@ -31,4 +31,10 @@ return [
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
 
+    'biotime' => [
+        'base_url' => env('BIOTIME_API_BASE_URL'),
+        'username' => env('BIOTIME_API_USERNAME'),
+        'password' => env('BIOTIME_API_PASSWORD'),
+    ],
+
 ];

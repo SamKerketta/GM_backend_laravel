@@ -8,6 +8,7 @@ use App\Models\AttendanceLog;
 use App\Models\Member;
 use App\Models\Transaction;
 use App\Services\Biotime;
+use App\Services\BiotimeApi;
 use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -61,6 +62,11 @@ class MemberController extends Controller
             }
 
             DB::commit();
+
+            // The employee is created in Biotime only on admission. Member is already saved, so a failed sync only adds a message
+            if ($request->isPayment == true && to_bool($request->isAdmission) && !(new BiotimeApi())->syncMember($memberDetails))
+                $msg .= ". " . BiotimeApi::SYNC_FAILED_MESSAGE;
+
             return responseMsg(true, $msg, "");
         } catch (Exception $e) {
             DB::rollBack(0); // undo everything, including the payment's inner transaction
